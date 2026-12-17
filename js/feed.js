@@ -1,15 +1,12 @@
 
 // =====================================================
-// VYBE — VYBE_006
+// VYBE — VYBE_007
 // Social Feed + Nested Comments + Likes + Notifications
+// + Post Options Dropdown Menu
 // =====================================================
 
 document.addEventListener("DOMContentLoaded", () => {
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-  // ---------------------------------------------------
-  // ELEMENTS
-  // ---------------------------------------------------
 
   const postsContainer = document.getElementById("postsContainer");
   const postForm = document.getElementById("postForm");
@@ -26,10 +23,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const notificationCount = document.getElementById("notificationCount");
   const notificationsList = document.getElementById("notificationsList");
   const markAllReadButton = document.getElementById("markAllReadButton");
-
-  // ---------------------------------------------------
-  // STATE
-  // ---------------------------------------------------
 
   let currentUser = null;
   let currentProfile = null;
@@ -66,7 +59,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!dateValue) return "Just now";
 
     const date = new Date(dateValue);
-
     if (Number.isNaN(date.getTime())) return "Just now";
 
     const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
@@ -90,8 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (avatar) {
       return `
         <div class="${className}">
-          <img src="${escapeHTML(avatar)}" alt="${escapeHTML(name)}"
-               onerror="this.style.display='none';this.parentElement.textContent='${escapeHTML(getInitial(name))}'">
+          <img src="${escapeHTML(avatar)}" alt="${escapeHTML(name)}">
         </div>
       `;
     }
@@ -153,9 +144,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .eq("id", currentUser.id)
       .maybeSingle();
 
-    if (profileError) {
-      console.error("Profile loading error:", profileError);
-    }
+    if (profileError) console.error("Profile loading error:", profileError);
 
     currentProfile = profile || {
       id: currentUser.id,
@@ -165,19 +154,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     profileCache.set(currentUser.id, currentProfile);
 
-    const displayName =
-      currentProfile.display_name ||
-      currentProfile.username ||
-      "there";
-
     welcomeText.textContent =
-      `Welcome back, ${displayName}. Connect. Share. Discover.`;
+      `Welcome back, ${currentProfile.display_name || currentProfile.username}. Connect. Share. Discover.`;
 
     return true;
   }
 
   // ---------------------------------------------------
-  // POST LIKES
+  // POST AND COMMENT LIKES
   // ---------------------------------------------------
 
   async function getPostLikes(postIds) {
@@ -195,10 +179,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     return data || [];
   }
-
-  // ---------------------------------------------------
-  // COMMENT LIKES
-  // ---------------------------------------------------
 
   async function getCommentLikes(commentIds) {
     if (!commentIds.length) return [];
@@ -224,10 +204,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const map = new Map();
 
     comments.forEach(comment => {
-      map.set(comment.id, {
-        ...comment,
-        children: []
-      });
+      map.set(comment.id, { ...comment, children: [] });
     });
 
     const roots = [];
@@ -235,8 +212,7 @@ document.addEventListener("DOMContentLoaded", () => {
     comments.forEach(comment => {
       const node = map.get(comment.id);
 
-      if (comment.parent_comment_id &&
-          map.has(comment.parent_comment_id)) {
+      if (comment.parent_comment_id && map.has(comment.parent_comment_id)) {
         map.get(comment.parent_comment_id).children.push(node);
       } else {
         roots.push(node);
@@ -248,6 +224,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function createCommentElement(comment, likes) {
     const author = getProfile(comment.user_id);
+
     const commentLikes = likes.filter(
       like => like.comment_id === comment.id
     );
@@ -321,8 +298,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const childrenContainer = element.querySelector(".reply-children");
 
       if (comment.children?.length) {
-        const childFragment = renderCommentTree(comment.children, likes);
-        childrenContainer.appendChild(childFragment);
+        childrenContainer.appendChild(
+          renderCommentTree(comment.children, likes)
+        );
       }
 
       fragment.appendChild(element);
@@ -332,7 +310,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ---------------------------------------------------
-  // LOAD COMMENTS FOR ONE POST
+  // LOAD COMMENTS
   // ---------------------------------------------------
 
   async function loadComments(postId, panel) {
@@ -364,19 +342,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     await getProfiles(comments.map(comment => comment.user_id));
 
-    const commentIds = comments.map(comment => comment.id);
-    const likes = await getCommentLikes(commentIds);
-
-    const tree = buildCommentTree(comments);
+    const likes = await getCommentLikes(
+      comments.map(comment => comment.id)
+    );
 
     list.innerHTML = "";
-    list.appendChild(renderCommentTree(tree, likes));
+    list.appendChild(
+      renderCommentTree(buildCommentTree(comments), likes)
+    );
 
     panel.dataset.loading = "false";
   }
 
   // ---------------------------------------------------
-  // CREATE POST ELEMENT
+  // POST ELEMENT
   // ---------------------------------------------------
 
   function createPostElement(post, likes) {
@@ -401,16 +380,13 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="post-top">
         <div class="author-info">
           ${avatarHTML(author)}
-
           <div>
             <div class="author-name">
               ${escapeHTML(author.display_name || author.username)}
             </div>
-
             <div class="author-username">
               @${escapeHTML(author.username)}
             </div>
-
             <div class="post-time">
               ${formatTime(post.created_at)}
             </div>
@@ -418,9 +394,24 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
 
         ${canDelete ? `
-          <button class="delete-button post-delete"
-                  data-post-id="${post.id}"
-                  aria-label="Delete post">⋯</button>
+          <div class="post-menu-wrap">
+            <button class="post-menu-toggle"
+                    data-post-id="${post.id}"
+                    aria-label="Post options"
+                    aria-expanded="false"
+                    title="Post options">⋯</button>
+
+            <div class="post-menu" data-post-menu="${post.id}">
+              <button class="post-menu-item delete-option"
+                      data-post-id="${post.id}">
+                <span>🗑</span> Delete post
+              </button>
+              <button class="post-menu-item cancel-option"
+                      data-post-id="${post.id}">
+                Cancel
+              </button>
+            </div>
+          </div>
         ` : ""}
       </div>
 
@@ -443,7 +434,6 @@ document.addEventListener("DOMContentLoaded", () => {
           <textarea maxlength="1000" placeholder="Write a comment..." required></textarea>
           <button class="comment-submit" type="submit">Send</button>
         </form>
-
         <div class="comment-list"></div>
       </div>
     `;
@@ -506,11 +496,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    if (content.length > 2000) {
-      showMessage("Your post is too long.", "error");
-      return;
-    }
-
     publishButton.disabled = true;
     publishButton.textContent = "Publishing...";
 
@@ -534,14 +519,10 @@ document.addEventListener("DOMContentLoaded", () => {
     postContent.value = "";
     characterCount.textContent = "0 / 2000";
 
-    const newPost = createPostElement(insertedPost, []);
     const emptyFeed = postsContainer.querySelector(".empty-feed");
+    if (emptyFeed) postsContainer.innerHTML = "";
 
-    if (emptyFeed) {
-      postsContainer.innerHTML = "";
-    }
-
-    postsContainer.prepend(newPost);
+    postsContainer.prepend(createPostElement(insertedPost, []));
 
     showMessage("Your post is live on VYBE!", "success");
 
@@ -550,26 +531,100 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ---------------------------------------------------
-  // POST / COMMENT / REPLY EVENT DELEGATION
+  // CLOSE ALL POST MENUS
+  // ---------------------------------------------------
+
+  function closePostMenus(exceptMenu = null) {
+    document.querySelectorAll(".post-menu.open").forEach(menu => {
+      if (menu !== exceptMenu) {
+        menu.classList.remove("open");
+
+        const wrap = menu.closest(".post-menu-wrap");
+        const button = wrap?.querySelector(".post-menu-toggle");
+
+        if (button) button.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  // ---------------------------------------------------
+  // POST AND COMMENT INTERACTIONS
   // ---------------------------------------------------
 
   postsContainer.addEventListener("click", async event => {
     const target = event.target;
 
-    // -----------------------------------------------
-    // LIKE POST
-    // -----------------------------------------------
+    // OPEN THREE-DOT MENU
+    const menuToggle = target.closest(".post-menu-toggle");
 
+    if (menuToggle) {
+      const wrap = menuToggle.closest(".post-menu-wrap");
+      const menu = wrap.querySelector(".post-menu");
+      const shouldOpen = !menu.classList.contains("open");
+
+      closePostMenus(menu);
+
+      menu.classList.toggle("open", shouldOpen);
+      menuToggle.setAttribute("aria-expanded", String(shouldOpen));
+      return;
+    }
+
+    // CANCEL MENU
+    const cancelOption = target.closest(".cancel-option");
+
+    if (cancelOption) {
+      closePostMenus();
+      return;
+    }
+
+    // DELETE POST FROM MENU
+    const deleteOption = target.closest(".delete-option");
+
+    if (deleteOption) {
+      const postId = deleteOption.dataset.postId;
+
+      closePostMenus();
+
+      if (!confirm("Are you sure you want to delete this post?")) return;
+
+      deleteOption.disabled = true;
+
+      const { error } = await db
+        .from("posts")
+        .delete()
+        .eq("id", postId)
+        .eq("user_id", currentUser.id);
+
+      if (error) {
+        console.error("Post delete error:", error);
+        alert("Unable to delete this post. Please try again.");
+        return;
+      }
+
+      const postCard = [...postsContainer.querySelectorAll(".post-card")]
+        .find(card => card.dataset.postId === postId);
+
+      if (postCard) postCard.remove();
+
+      if (!postsContainer.querySelector(".post-card")) {
+        postsContainer.innerHTML =
+          `<div class="empty-feed">Your feed is waiting for its first post. Share something with your VYBE!</div>`;
+      }
+
+      return;
+    }
+
+    // LIKE POST
     const postLikeButton = target.closest(".post-like");
 
     if (postLikeButton) {
       const postId = postLikeButton.dataset.postId;
       const wasLiked = postLikeButton.classList.contains("liked");
       const countElement = postLikeButton.querySelector("span");
-
       const oldCount = Number(countElement.textContent || 0);
 
       postLikeButton.classList.toggle("liked", !wasLiked);
+
       postLikeButton.innerHTML =
         `${wasLiked ? "♡" : "♥"} <span>${Math.max(0, oldCount + (wasLiked ? -1 : 1))}</span> Like`;
 
@@ -586,7 +641,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (result.error) {
         console.error("Post like error:", result.error);
-
         postLikeButton.classList.toggle("liked", wasLiked);
         postLikeButton.innerHTML =
           `${wasLiked ? "♥" : "♡"} <span>${oldCount}</span> Like`;
@@ -595,10 +649,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // -----------------------------------------------
-    // OPEN / CLOSE COMMENTS
-    // -----------------------------------------------
-
+    // OPEN COMMENTS
     const commentToggle = target.closest(".comment-toggle");
 
     if (commentToggle) {
@@ -616,10 +667,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // -----------------------------------------------
     // LIKE COMMENT OR REPLY
-    // -----------------------------------------------
-
     const commentLikeButton = target.closest(".comment-like");
 
     if (commentLikeButton) {
@@ -652,10 +700,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // -----------------------------------------------
-    // SHOW REPLY FORM
-    // -----------------------------------------------
-
+    // OPEN REPLY FORM
     const replyToggle = target.closest(".reply-toggle");
 
     if (replyToggle) {
@@ -671,10 +716,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // -----------------------------------------------
-    // DELETE COMMENT / REPLY
-    // -----------------------------------------------
-
+    // DELETE COMMENT OR REPLY
     const commentDelete = target.closest(".comment-delete");
 
     if (commentDelete) {
@@ -699,49 +741,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
       await loadComments(postCard.dataset.postId, panel);
       panel.dataset.loaded = "true";
-
-      return;
     }
+  });
 
-    // -----------------------------------------------
-    // DELETE POST
-    // -----------------------------------------------
-
-    const postDelete = target.closest(".post-delete");
-
-    if (postDelete) {
-      const postId = postDelete.dataset.postId;
-
-      if (!confirm("Are you sure you want to delete this post?")) return;
-
-      const { error } = await db
-        .from("posts")
-        .delete()
-        .eq("id", postId)
-        .eq("user_id", currentUser.id);
-
-      if (error) {
-        console.error("Post delete error:", error);
-        alert("Unable to delete this post.");
-        return;
-      }
-
-      postDelete.closest(".post-card").remove();
-
-      if (!postsContainer.querySelector(".post-card")) {
-        postsContainer.innerHTML =
-          `<div class="empty-feed">Your feed is waiting for its first post. Share something with your VYBE!</div>`;
-      }
+  // Close a post menu when clicking elsewhere on the page.
+  document.addEventListener("click", event => {
+    if (!event.target.closest(".post-menu-wrap")) {
+      closePostMenus();
     }
   });
 
   // ---------------------------------------------------
-  // SUBMIT TOP-LEVEL COMMENT
+  // COMMENT AND REPLY SUBMISSION
   // ---------------------------------------------------
 
   postsContainer.addEventListener("submit", async event => {
     const form = event.target;
 
+    // TOP-LEVEL COMMENT
     if (form.matches(".comment-form")) {
       event.preventDefault();
 
@@ -782,10 +799,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // -----------------------------------------------
-    // SUBMIT REPLY TO ANY COMMENT
-    // -----------------------------------------------
-
+    // NESTED REPLY
     if (form.matches(".reply-form")) {
       event.preventDefault();
 
@@ -869,7 +883,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const items = notifications || [];
-
       const unreadCount = items.filter(item => !item.is_read).length;
 
       notificationCount.textContent =
@@ -900,7 +913,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         item.innerHTML = `
           <span class="notification-dot ${notification.is_read ? "read" : ""}"></span>
-
           <div class="notification-copy">
             <p>${escapeHTML(notificationMessage(notification))}</p>
             <small>${formatTime(notification.created_at)}</small>
@@ -922,9 +934,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .eq("id", notificationId)
       .eq("recipient_id", currentUser.id);
 
-    if (error) {
-      console.error("Mark notification read error:", error);
-    }
+    if (error) console.error("Mark notification read error:", error);
   }
 
   async function markAllNotificationsRead() {
@@ -955,9 +965,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     notificationButton.setAttribute("aria-expanded", String(isOpen));
 
-    if (isOpen) {
-      await loadNotifications();
-    }
+    if (isOpen) await loadNotifications();
   });
 
   document.addEventListener("click", event => {
@@ -971,7 +979,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   notificationsList.addEventListener("click", async event => {
     const item = event.target.closest(".notification-item");
-
     if (!item) return;
 
     const notificationId = item.dataset.notificationId;
@@ -979,9 +986,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const commentId = item.dataset.commentId;
     const type = item.dataset.type;
 
-    if (!item.classList.contains("unread")) {
-      // Still navigate to the relevant post.
-    } else {
+    if (item.classList.contains("unread")) {
       await markNotificationRead(notificationId);
     }
 
@@ -1007,22 +1012,16 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    postCard.scrollIntoView({
-      behavior: "smooth",
-      block: "center"
-    });
-
+    postCard.scrollIntoView({ behavior: "smooth", block: "center" });
     postCard.style.borderColor = "var(--cyan)";
 
     window.setTimeout(() => {
       postCard.style.borderColor = "";
     }, 2500);
 
-    // Post likes only need to open the post.
     if (type === "post_like") return;
 
     const panel = postCard.querySelector(".comments-panel");
-
     panel.classList.add("open");
 
     await loadComments(postId, panel);
@@ -1074,9 +1073,7 @@ document.addEventListener("DOMContentLoaded", () => {
     logoutButton.disabled = true;
     logoutButton.textContent = "Logging out...";
 
-    if (notificationTimer) {
-      clearInterval(notificationTimer);
-    }
+    if (notificationTimer) clearInterval(notificationTimer);
 
     const { error } = await db.auth.signOut();
 
@@ -1097,13 +1094,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function startFeed() {
     const authenticated = await loadCurrentUser();
-
     if (!authenticated) return;
 
     await loadPosts();
     await loadNotifications();
 
-    // Check for new notifications every 30 seconds.
     notificationTimer = window.setInterval(() => {
       loadNotifications();
     }, 30000);
