@@ -4,71 +4,281 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VYBE Feed</title>
+<title>VYBE — Social Feed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#090D18;color:#F4F7FC;font-family:Inter,Arial,sans-serif}
-header{padding:20px 7%;border-bottom:1px solid #253248;display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:28px;font-weight:900}
-.logo span{color:#37D6F5}
-button{background:#37D6F5;border:0;padding:11px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
-main{max-width:700px;margin:65px auto;padding:20px}
-h1 span{color:#37D6F5}
-p{color:#AAB5C7;line-height:1.7}
-.card{background:#111827;border:1px solid #253248;border-radius:14px;padding:25px;margin-top:30px}
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #090D18;
+  color: #F4F7FC;
+  font-family: Inter, Arial, sans-serif;
+}
+
+header {
+  height: 75px;
+  padding: 0 7%;
+  border-bottom: 1px solid #253248;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: #090D18;
+  z-index: 10;
+}
+
+.logo {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+.logo span { color: #37D6F5; }
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 9px;
+  font-weight: 700;
+  font-family: inherit;
+}
+
+.logout {
+  background: #202B3D;
+  color: #F4F7FC;
+  padding: 10px 16px;
+}
+
+main {
+  width: min(680px, 92%);
+  margin: 40px auto;
+}
+
+.welcome {
+  margin-bottom: 28px;
+}
+
+.welcome h1 {
+  font-size: 27px;
+  margin-bottom: 8px;
+}
+
+.welcome h1 span { color: #37D6F5; }
+
+.welcome p {
+  color: #AAB5C7;
+  margin: 0;
+  font-size: 14px;
+}
+
+.card {
+  background: #111827;
+  border: 1px solid #253248;
+  border-radius: 15px;
+  padding: 22px;
+  margin-bottom: 22px;
+}
+
+.card h2 {
+  margin: 0 0 17px;
+  font-size: 17px;
+}
+
+textarea {
+  width: 100%;
+  min-height: 115px;
+  resize: vertical;
+  background: #090D18;
+  border: 1px solid #253248;
+  border-radius: 10px;
+  padding: 15px;
+  color: white;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+textarea:focus {
+  border-color: #37D6F5;
+}
+
+.composer-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  gap: 10px;
+}
+
+.counter {
+  color: #8492A8;
+  font-size: 12px;
+}
+
+.post-button {
+  background: #37D6F5;
+  color: #090D18;
+  padding: 12px 22px;
+}
+
+.post-button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.feed-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 32px 0 18px;
+}
+
+.feed-heading h2 {
+  font-size: 19px;
+  margin: 0;
+}
+
+.refresh {
+  background: #202B3D;
+  color: #37D6F5;
+  padding: 9px 14px;
+}
+
+.post {
+  background: #111827;
+  border: 1px solid #253248;
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.post-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.author {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+
+.avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #37D6F5;
+  color: #090D18;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.author-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.username, .post-time {
+  color: #8996AA;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.post-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  font-size: 14px;
+  margin: 20px 0;
+}
+
+.delete-button {
+  background: transparent;
+  color: #FF8585;
+  padding: 6px;
+  font-size: 12px;
+}
+
+.status {
+  color: #AAB5C7;
+  font-size: 13px;
+  text-align: center;
+  padding: 22px 8px;
+}
+
+.error { color: #FF8585; }
+
+@media(max-width: 500px) {
+  header { padding: 0 5%; }
+  main { margin-top: 28px; }
+  .welcome h1 { font-size: 23px; }
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<div class="logo">VYBE<span>.</span></div>
-<button id="logoutButton">Log out</button>
+  <div class="logo">VYBE<span>.</span></div>
+  <div class="header-right">
+    <button class="logout" id="logoutButton">Log out</button>
+  </div>
 </header>
 
 <main>
-<h1>Welcome to <span>VYBE.</span></h1>
-<p id="welcome">Loading your profile...</p>
+  <section class="welcome">
+    <h1>Welcome, <span id="displayName">VYBE member</span>!</h1>
+    <p id="profileUsername">@loading</p>
+  </section>
 
-<div class="card">
-<h2>Your social journey starts here.</h2>
-<p>We're building your world of connections. The VYBE feed is coming soon.</p>
-</div>
+  <section class="card">
+    <h2>Share your VYBE ✨</h2>
+    <form id="postForm">
+      <textarea
+        id="postContent"
+        maxlength="2000"
+        placeholder="What's happening? Share your thoughts with the world..."
+        required
+      ></textarea>
+
+      <div class="composer-footer">
+        <span class="counter" id="characterCount">0 / 2000</span>
+        <button class="post-button" id="publishButton" type="submit">
+          Publish post →
+        </button>
+      </div>
+    </form>
+    <p id="message" class="status" aria-live="polite"></p>
+  </section>
+
+  <div class="feed-heading">
+    <h2>Explore the VYBE</h2>
+    <button class="refresh" id="refreshButton">↻ Refresh</button>
+  </div>
+
+  <section id="postsContainer">
+    <p class="status">Loading posts...</p>
+  </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
-<script>
-async function loadProfile() {
-  const { data, error } = await supabaseClient.auth.getUser();
+<script src="js/feed.js"></script>
 
-  if (error || !data.user) {
-    window.location.href = "login.html";
-    return;
-  }
-
-  const { data: profile } = await supabaseClient
-    .from("profiles")
-    .select("display_name, username")
-    .eq("id", data.user.id)
-    .maybeSingle();
-
-  document.getElementById("welcome").textContent =
-    profile
-      ? "Welcome, " + (profile.display_name || profile.username) + "!"
-      : "Welcome to VYBE!";
-}
-
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  const { error } = await supabaseClient.auth.signOut();
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
-  window.location.href = "login.html";
-});
-
-loadProfile();
-</script>
 </body>
 </html>
