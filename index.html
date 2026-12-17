@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090D18">
+  <title>VYBE — Find Your People</title>
+  <meta name="description" content="Connect, share and discover your world with VYBE.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #090D18;
+      --surface: #111827;
+      --cyan: #37D6F5;
+      --text: #F4F7FC;
+      --muted: #AAB5C7;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+    }
+
+    nav {
+      height: 80px;
+      padding: 0 8%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1D293B;
+    }
+
+    .logo {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: -2px;
+    }
+
+    .logo span {
+      color: var(--cyan);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      align-items: center;
+    }
+
+    a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    a:hover {
+      color: var(--cyan);
+    }
+
+    .nav-btn, .primary-btn {
+      background: var(--cyan);
+      color: #07111C;
+      padding: 13px 22px;
+      border-radius: 9px;
+      font-weight: 700;
+      display: inline-block;
+      border: none;
+      cursor: pointer;
+    }
+
+    .hero {
+      max-width: 1100px;
+      margin: auto;
+      padding: 115px 25px 90px;
+      text-align: center;
+    }
+
+    .tag {
+      display: inline-block;
+      color: var(--cyan);
+      background: #102638;
+      border: 1px solid #17415A;
+      padding: 9px 17px;
+      border-radius: 30px;
+      font-size: 11px;
+      letter-spacing: 2px;
+      font-weight: 700;
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      font-size: clamp(43px, 7vw, 76px);
+      line-height: 1.1;
+      letter-spacing: -4px;
+      font-weight: 900;
+      max-width: 850px;
+      margin: auto;
+    }
+
+    h1 span {
+      color: var(--cyan);
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.8;
+      max-width: 580px;
+      margin: 25px auto 35px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .secondary-btn {
+      border: 1px solid #34445A;
+      color: white;
+      padding: 13px 25px;
+      border-radius: 9px;
+      font-weight: 600;
+    }
+
+    .features {
+      max-width: 1050px;
+      margin: 20px auto 100px;
+      padding: 0 25px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .feature {
+      background: var(--surface);
+      border: 1px solid #253248;
+      padding: 30px 25px;
+      border-radius: 16px;
+      transition: .3s;
+    }
+
+    .feature:hover {
+      transform: translateY(-6px);
+      border-color: var(--cyan);
+    }
+
+    .feature .icon {
+      font-size: 27px;
+      margin-bottom: 20px;
+    }
+
+    .feature h3 {
+      margin-bottom: 12px;
+      font-size: 18px;
+    }
+
+    .feature p {
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 13px;
+    }
+
+    footer {
+      border-top: 1px solid #1D293B;
+      padding: 30px 8%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media(max-width: 650px) {
+      nav {
+        padding: 0 5%;
+        height: 70px;
+      }
+
+      .nav-links {
+        gap: 13px;
+      }
+
+      .nav-links a {
+        font-size: 12px;
+      }
+
+      .nav-btn {
+        padding: 10px 12px;
+      }
+
+      .hero {
+        padding-top: 90px;
+      }
+
+      h1 {
+        letter-spacing: -2px;
+      }
+
+      .features {
+        grid-template-columns: 1fr;
+        margin-bottom: 60px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav>
+    <div class="logo">VYBE<span>.</span></div>
+
+    <div class="nav-links">
+      <a href="#features">Discover</a>
+      <a href="#about">About</a>
+      <a href="login.html">Login</a>
+      <a href="register.html" class="nav-btn">Join VYBE</a>
+    </div>
+  </nav>
+
+  <main>
+    <section class="hero" id="about">
+      <div class="tag">A NEW SOCIAL EXPERIENCE</div>
+
+      <h1>
+        Find your people.<br>
+        <span>Find your VYBE.</span>
+      </h1>
+
+      <p>
+        The world is full of people worth knowing.
+        Connect with communities, share your experiences
+        and discover new perspectives.
+        Your world starts here.
+      </p>
+
+      <div class="actions">
+        <a href="register.html" class="primary-btn">
+          Get Started →
+        </a>
+
+        <a href="#features" class="secondary-btn">
+          Explore VYBE
+        </a>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+
+      <div class="feature">
+        <div class="icon">🌍</div>
+        <h3>Connect Globally</h3>
+        <p>
+          Meet people from different backgrounds,
+          cultures and communities around the world.
+        </p>
+      </div>
+
+      <div class="feature">
+        <div class="icon">✨</div>
+        <h3>Express Yourself</h3>
+        <p>
+          Share your thoughts, experiences,
+          pictures and everything that makes you unique.
+        </p>
+      </div>
+
+      <div class="feature">
+        <div class="icon">🚀</div>
+        <h3>Discover More</h3>
+        <p>
+          Explore conversations, interests,
+          ideas and communities that inspire you.
+        </p>
+      </div>
+
+    </section>
+  </main>
+
+  <footer>
+    <div class="logo">VYBE<span style="color:#37D6F5">.</span></div>
+    <p>© 2026 VYBE. All rights reserved.</p>
+    <p>CONNECT. SHARE. DISCOVER.</p>
+  </footer>
+
+</body>
+</html>
