@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VYBE — Social Feed</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
@@ -111,7 +112,9 @@ textarea {
   outline: none;
 }
 
-textarea:focus { border-color: #37D6F5; }
+textarea:focus, .comment-input:focus {
+  border-color: #37D6F5;
+}
 
 .composer-footer {
   display: flex;
@@ -206,7 +209,8 @@ textarea:focus { border-color: #37D6F5; }
 .post-actions {
   display: flex;
   align-items: center;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 12px;
   border-top: 1px solid #253248;
   padding-top: 14px;
 }
@@ -225,8 +229,16 @@ textarea:focus { border-color: #37D6F5; }
   background: #2A1926;
 }
 
-.like-count {
+.like-count, .comment-count {
   color: #AAB5C7;
+  font-size: 13px;
+}
+
+.comment-toggle {
+  background: transparent;
+  color: #37D6F5;
+  border: 1px solid #344258;
+  padding: 7px 10px;
   font-size: 13px;
 }
 
@@ -236,6 +248,130 @@ textarea:focus { border-color: #37D6F5; }
   padding: 7px;
   font-size: 12px;
   margin-left: auto;
+}
+
+/* COMMENTS INTERFACE */
+
+.comments-panel {
+  border-top: 1px solid #253248;
+  margin-top: 15px;
+  padding-top: 16px;
+}
+
+.comments-panel[hidden] {
+  display: none;
+}
+
+.comments-heading {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  color: #DCE5F2;
+}
+
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-bottom: 16px;
+}
+
+.comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.comment-avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #20354A;
+  color: #37D6F5;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.comment-body {
+  flex: 1;
+  min-width: 0;
+  background: #0B1321;
+  border: 1px solid #253248;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.comment-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.comment-author {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.comment-time {
+  font-size: 10px;
+  color: #8996AA;
+}
+
+.comment-text {
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 6px;
+}
+
+.comment-delete {
+  background: transparent;
+  color: #FF8585;
+  font-size: 10px;
+  padding: 4px;
+}
+
+.comment-form {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.comment-input {
+  flex: 1;
+  min-width: 0;
+  background: #090D18;
+  border: 1px solid #253248;
+  border-radius: 9px;
+  padding: 12px;
+  color: white;
+  outline: none;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.comment-submit {
+  background: #37D6F5;
+  color: #090D18;
+  padding: 12px 15px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.comment-status {
+  font-size: 12px;
+  color: #8996AA;
+  margin: 10px 0;
+}
+
+.comment-status.error {
+  color: #FF8585;
 }
 
 .status {
@@ -251,6 +387,8 @@ textarea:focus { border-color: #37D6F5; }
   header { padding: 0 5%; }
   main { margin-top: 28px; }
   .welcome h1 { font-size: 23px; }
+  .post { padding: 16px; }
+  .comment-submit { padding: 11px; }
 }
 </style>
 </head>
@@ -272,6 +410,7 @@ textarea:focus { border-color: #37D6F5; }
 
   <section class="card">
     <h2>Share your VYBE ✨</h2>
+
     <form id="postForm">
       <textarea
         id="postContent"
@@ -287,6 +426,7 @@ textarea:focus { border-color: #37D6F5; }
         </button>
       </div>
     </form>
+
     <p id="message" class="status" aria-live="polite"></p>
   </section>
 
@@ -302,7 +442,7 @@ textarea:focus { border-color: #37D6F5; }
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
-<script src="js/feed.js?v=3"></script>
+<script src="js/feed.js?v=4"></script>
 
 </body>
 </html>
