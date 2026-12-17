@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090D18">
   <title>VYBE — Your Feed</title>
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,649 +22,206 @@
       --danger: #FF667D;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background: var(--background);
-      color: var(--text);
-      font-family: 'Inter', sans-serif;
-      min-height: 100vh;
-    }
-
-    button, textarea {
-      font: inherit;
-    }
-
-    button {
-      cursor: pointer;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--background); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
 
     header {
-      height: 72px;
-      padding: 0 7%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      background: rgba(9,13,24,0.94);
-      position: sticky;
-      top: 0;
-      z-index: 100;
+      height: 72px; padding: 0 7%; display: flex; align-items: center;
+      justify-content: space-between; border-bottom: 1px solid var(--border);
+      background: rgba(9,13,24,0.94); position: sticky; top: 0; z-index: 100;
       backdrop-filter: blur(16px);
     }
 
-    .logo {
-      font-size: 25px;
-      font-weight: 800;
-      letter-spacing: -1.5px;
-    }
+    .logo { font-size: 25px; font-weight: 800; letter-spacing: -1.5px; }
+    .logo span { color: var(--cyan); }
+    .header-right { display: flex; align-items: center; gap: 12px; }
 
-    .logo span {
-      color: var(--cyan);
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .notification-wrap {
-      position: relative;
-    }
-
+    .notification-wrap { position: relative; }
     .notification-button {
-      width: 42px;
-      height: 42px;
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      background: var(--surface);
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
+      width: 42px; height: 42px; border: 1px solid var(--border);
+      border-radius: 13px; background: var(--surface); color: var(--text);
+      display: flex; align-items: center; justify-content: center; position: relative;
     }
-
-    .notification-button:hover {
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
-
-    .notification-button svg {
-      width: 21px;
-      height: 21px;
-    }
-
+    .notification-button:hover { border-color: var(--cyan); color: var(--cyan); }
+    .notification-button svg { width: 21px; height: 21px; }
     .notification-count {
-      position: absolute;
-      top: -6px;
-      right: -6px;
-      min-width: 19px;
-      height: 19px;
-      padding: 0 5px;
-      border-radius: 20px;
-      background: var(--danger);
-      color: white;
-      font-size: 10px;
-      font-weight: 800;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      border: 2px solid var(--background);
+      position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px;
+      padding: 0 5px; border-radius: 20px; background: var(--danger); color: white;
+      font-size: 10px; font-weight: 800; display: none; align-items: center;
+      justify-content: center; border: 2px solid var(--background);
     }
-
-    .notification-count.visible {
-      display: flex;
-    }
+    .notification-count.visible { display: flex; }
 
     .notification-panel {
-      display: none;
-      position: absolute;
-      top: 54px;
-      right: 0;
-      width: min(360px, calc(100vw - 30px));
-      max-height: 470px;
-      overflow-y: auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 17px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
-      z-index: 200;
+      display: none; position: absolute; top: 54px; right: 0;
+      width: min(360px, calc(100vw - 30px)); max-height: 470px; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 17px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45); z-index: 200;
     }
-
-    .notification-panel.open {
-      display: block;
-    }
-
+    .notification-panel.open { display: block; }
     .notification-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 17px;
-      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 17px; border-bottom: 1px solid var(--border);
     }
-
-    .notification-heading h3 {
-      font-size: 15px;
-    }
-
-    .mark-all-button {
-      border: none;
-      background: transparent;
-      color: var(--cyan);
-      font-size: 11px;
-      font-weight: 700;
-    }
-
+    .notification-heading h3 { font-size: 15px; }
+    .mark-all-button { border: none; background: transparent; color: var(--cyan); font-size: 11px; font-weight: 700; }
     .notification-item {
-      display: flex;
-      gap: 11px;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
-      cursor: pointer;
-      transition: background 0.2s;
+      display: flex; gap: 11px; padding: 14px 16px;
+      border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.2s;
     }
-
-    .notification-item:hover {
-      background: var(--surface-light);
-    }
-
-    .notification-item.unread {
-      background: rgba(55,214,245,0.055);
-    }
-
+    .notification-item:hover { background: var(--surface-light); }
+    .notification-item.unread { background: rgba(55,214,245,0.055); }
     .notification-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--cyan);
-      flex-shrink: 0;
-      margin-top: 6px;
+      width: 8px; height: 8px; border-radius: 50%; background: var(--cyan);
+      flex-shrink: 0; margin-top: 6px;
     }
-
-    .notification-dot.read {
-      background: transparent;
-    }
-
-    .notification-copy {
-      min-width: 0;
-    }
-
-    .notification-copy p {
-      font-size: 12px;
-      line-height: 1.6;
-      color: var(--text);
-    }
-
-    .notification-copy small {
-      display: block;
-      margin-top: 5px;
-      font-size: 10px;
-      color: var(--muted);
-    }
-
-    .notification-empty {
-      padding: 28px 16px;
-      color: var(--muted);
-      text-align: center;
-      font-size: 12px;
-    }
+    .notification-dot.read { background: transparent; }
+    .notification-copy { min-width: 0; }
+    .notification-copy p { font-size: 12px; line-height: 1.6; color: var(--text); }
+    .notification-copy small { display: block; margin-top: 5px; font-size: 10px; color: var(--muted); }
+    .notification-empty { padding: 28px 16px; color: var(--muted); text-align: center; font-size: 12px; }
 
     .logout {
-      padding: 10px 16px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      background: var(--surface);
-      font-size: 12px;
-      font-weight: 600;
+      padding: 10px 16px; border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); background: var(--surface); font-size: 12px; font-weight: 600;
     }
+    .logout:hover { border-color: var(--danger); color: var(--danger); }
 
-    .logout:hover {
-      border-color: var(--danger);
-      color: var(--danger);
-    }
-
-    .container {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 38px 18px 70px;
-    }
-
-    .welcome {
-      margin-bottom: 25px;
-    }
-
-    .welcome h1 {
-      font-size: 25px;
-      font-weight: 800;
-      letter-spacing: -0.8px;
-      margin-bottom: 7px;
-    }
-
-    .welcome h1 span {
-      color: var(--cyan);
-    }
-
-    .welcome p {
-      color: var(--muted);
-      font-size: 13px;
-    }
+    .container { max-width: 720px; margin: 0 auto; padding: 38px 18px 70px; }
+    .welcome { margin-bottom: 25px; }
+    .welcome h1 { font-size: 25px; font-weight: 800; letter-spacing: -0.8px; margin-bottom: 7px; }
+    .welcome h1 span { color: var(--cyan); }
+    .welcome p { color: var(--muted); font-size: 13px; }
 
     .composer {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 17px;
-      padding: 19px;
-      margin-bottom: 28px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 17px; padding: 19px; margin-bottom: 28px;
     }
-
-    .composer h3 {
-      font-size: 14px;
-      margin-bottom: 13px;
-    }
-
+    .composer h3 { font-size: 14px; margin-bottom: 13px; }
     textarea {
-      width: 100%;
-      min-height: 105px;
-      resize: vertical;
-      padding: 14px;
-      background: var(--background);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      color: var(--text);
-      outline: none;
-      font-size: 13px;
-      line-height: 1.6;
+      width: 100%; min-height: 105px; resize: vertical; padding: 14px;
+      background: var(--background); border: 1px solid var(--border);
+      border-radius: 12px; color: var(--text); outline: none; font-size: 13px; line-height: 1.6;
     }
-
-    textarea:focus {
-      border-color: var(--cyan);
-    }
-
-    textarea::placeholder {
-      color: #68758A;
-    }
-
-    .composer-bottom {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 13px;
-    }
-
-    .character-count {
-      color: var(--muted);
-      font-size: 11px;
-    }
-
+    textarea:focus { border-color: var(--cyan); }
+    textarea::placeholder { color: #68758A; }
+    .composer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; }
+    .character-count { color: var(--muted); font-size: 11px; }
     .publish-button {
-      border: none;
-      background: var(--cyan);
-      color: #07121D;
-      font-weight: 800;
-      padding: 11px 20px;
-      border-radius: 10px;
-      font-size: 12px;
+      border: none; background: var(--cyan); color: #07121D;
+      font-weight: 800; padding: 11px 20px; border-radius: 10px; font-size: 12px;
     }
+    .publish-button:hover { opacity: 0.88; }
+    .publish-button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .publish-button:hover {
-      opacity: 0.88;
-    }
+    .message { display: none; padding: 11px 13px; border-radius: 9px; margin-top: 12px; font-size: 12px; line-height: 1.5; }
+    .message.show { display: block; }
+    .message.error { background: rgba(255,102,125,0.1); color: var(--danger); }
+    .message.success { background: rgba(55,214,245,0.1); color: var(--cyan); }
 
-    .publish-button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .message {
-      display: none;
-      padding: 11px 13px;
-      border-radius: 9px;
-      margin-top: 12px;
-      font-size: 12px;
-      line-height: 1.5;
-    }
-
-    .message.show {
-      display: block;
-    }
-
-    .message.error {
-      background: rgba(255,102,125,0.1);
-      color: var(--danger);
-    }
-
-    .message.success {
-      background: rgba(55,214,245,0.1);
-      color: var(--cyan);
-    }
-
-    .feed-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 15px;
-    }
-
-    .feed-heading h2 {
-      font-size: 17px;
-    }
-
+    .feed-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .feed-heading h2 { font-size: 17px; }
     .refresh-button {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      padding: 8px 12px;
-      border-radius: 9px;
-      font-size: 11px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--muted); padding: 8px 12px; border-radius: 9px; font-size: 11px;
     }
-
-    .refresh-button:hover {
-      color: var(--cyan);
-      border-color: var(--cyan);
-    }
+    .refresh-button:hover { color: var(--cyan); border-color: var(--cyan); }
 
     .post-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      margin-bottom: 16px;
-      overflow: hidden;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; margin-bottom: 16px; overflow: visible;
     }
-
-    .post-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      margin-bottom: 13px;
-    }
-
-    .author-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
+    .post-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 13px; }
+    .author-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .avatar {
-      width: 39px;
-      height: 39px;
-      border-radius: 50%;
-      background: var(--surface-light);
-      border: 1px solid rgba(55,214,245,0.3);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--cyan);
-      font-weight: 800;
-      flex-shrink: 0;
-      overflow: hidden;
+      width: 39px; height: 39px; border-radius: 50%; background: var(--surface-light);
+      border: 1px solid rgba(55,214,245,0.3); display: flex; align-items: center;
+      justify-content: center; color: var(--cyan); font-weight: 800; flex-shrink: 0; overflow: hidden;
     }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .author-name { font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+    .author-username { font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .post-time { font-size: 10px; color: var(--muted); margin-top: 5px; }
 
-    .avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    /* POST OPTIONS MENU */
+    .post-menu-wrap { position: relative; flex-shrink: 0; }
+    .post-menu-toggle {
+      width: 34px; height: 34px; display: flex; align-items: center;
+      justify-content: center; border: 1px solid transparent; border-radius: 10px;
+      background: transparent; color: var(--muted); font-size: 22px; line-height: 1;
     }
-
-    .author-name {
-      font-size: 12px;
-      font-weight: 700;
-      overflow-wrap: anywhere;
+    .post-menu-toggle:hover,
+    .post-menu-toggle[aria-expanded="true"] {
+      background: var(--surface-light); border-color: var(--border); color: var(--cyan);
     }
-
-    .author-username {
-      font-size: 10px;
-      color: var(--muted);
-      margin-top: 3px;
+    .post-menu {
+      display: none; position: absolute; top: 39px; right: 0; z-index: 50;
+      width: 165px; padding: 6px; background: #1B2639;
+      border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 14px 35px rgba(0,0,0,0.45);
     }
-
-    .post-time {
-      font-size: 10px;
-      color: var(--muted);
-      margin-top: 5px;
+    .post-menu.open { display: block; }
+    .post-menu-item {
+      width: 100%; display: flex; align-items: center; gap: 9px;
+      padding: 10px 11px; border: none; border-radius: 8px;
+      background: transparent; color: var(--text); text-align: left; font-size: 11px;
     }
+    .post-menu-item:hover { background: rgba(255,255,255,0.06); }
+    .post-menu-item.delete-option { color: var(--danger); }
+    .post-menu-item.delete-option:hover { background: rgba(255,102,125,0.10); }
 
-    .delete-button {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 17px;
-      padding: 3px 6px;
-    }
-
-    .delete-button:hover {
-      color: var(--danger);
-    }
-
-    .post-content {
-      font-size: 13px;
-      line-height: 1.75;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      margin-bottom: 16px;
-    }
-
-    .post-actions {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-
+    .post-content { font-size: 13px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 16px; }
+    .post-actions { display: flex; align-items: center; gap: 18px; padding-top: 12px; border-top: 1px solid var(--border); }
     .action-button {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 11px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 0;
+      background: transparent; border: none; color: var(--muted); font-size: 11px;
+      display: flex; align-items: center; gap: 6px; padding: 4px 0;
     }
+    .action-button:hover, .action-button.active { color: var(--cyan); }
+    .action-button.liked { color: var(--danger); }
 
-    .action-button:hover,
-    .action-button.active {
-      color: var(--cyan);
+    .comments-panel { display: none; margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .comments-panel.open { display: block; }
+    .comment-form, .reply-form { display: flex; gap: 8px; margin-bottom: 15px; }
+    .comment-form textarea, .reply-form textarea { min-height: 42px; height: 42px; padding: 11px; font-size: 11px; flex: 1; }
+    .comment-submit, .reply-submit {
+      align-self: flex-start; border: none; background: var(--cyan); color: #07121D;
+      border-radius: 9px; padding: 12px 13px; font-size: 10px; font-weight: 800;
     }
-
-    .action-button.liked {
-      color: var(--danger);
-    }
-
-    .comments-panel {
-      display: none;
-      margin-top: 15px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-    }
-
-    .comments-panel.open {
-      display: block;
-    }
-
-    .comment-form,
-    .reply-form {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 15px;
-    }
-
-    .comment-form textarea,
-    .reply-form textarea {
-      min-height: 42px;
-      height: 42px;
-      padding: 11px;
-      font-size: 11px;
-      flex: 1;
-    }
-
-    .comment-submit,
-    .reply-submit {
-      align-self: flex-start;
-      border: none;
-      background: var(--cyan);
-      color: #07121D;
-      border-radius: 9px;
-      padding: 12px 13px;
-      font-size: 10px;
-      font-weight: 800;
-    }
-
-    .comment-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .comment-node {
-      min-width: 0;
-    }
-
-    .comment-body {
-      display: flex;
-      align-items: flex-start;
-      gap: 9px;
-    }
-
+    .comment-list { display: flex; flex-direction: column; gap: 12px; }
+    .comment-node { min-width: 0; }
+    .comment-body { display: flex; align-items: flex-start; gap: 9px; }
     .comment-avatar {
-      width: 29px;
-      height: 29px;
-      border-radius: 50%;
-      background: var(--surface-light);
-      color: var(--cyan);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: 800;
-      flex-shrink: 0;
-      overflow: hidden;
+      width: 29px; height: 29px; border-radius: 50%; background: var(--surface-light);
+      color: var(--cyan); display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800; flex-shrink: 0; overflow: hidden;
     }
-
-    .comment-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .comment-main {
-      flex: 1;
-      min-width: 0;
-      background: var(--background);
-      border: 1px solid var(--border);
-      padding: 10px 11px;
-      border-radius: 11px;
-    }
-
-    .comment-author {
-      font-size: 10px;
-      font-weight: 700;
-    }
-
-    .comment-text {
-      font-size: 11px;
-      line-height: 1.6;
-      overflow-wrap: anywhere;
-      white-space: pre-wrap;
-      margin-top: 5px;
-    }
-
-    .comment-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 8px;
-    }
-
-    .comment-action {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 10px;
-      padding: 0;
-    }
-
-    .comment-action:hover,
-    .comment-action.active {
-      color: var(--cyan);
-    }
-
-    .comment-action.liked {
-      color: var(--danger);
-    }
-
-    .comment-delete {
-      color: var(--danger);
-    }
-
-    .reply-form {
-      display: none;
-      margin: 10px 0 0 38px;
-    }
-
-    .reply-form.open {
-      display: flex;
-    }
-
+    .comment-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .comment-main { flex: 1; min-width: 0; background: var(--background); border: 1px solid var(--border); padding: 10px 11px; border-radius: 11px; }
+    .comment-author { font-size: 10px; font-weight: 700; }
+    .comment-text { font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; margin-top: 5px; }
+    .comment-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+    .comment-action { border: none; background: transparent; color: var(--muted); font-size: 10px; padding: 0; }
+    .comment-action:hover, .comment-action.active { color: var(--cyan); }
+    .comment-action.liked { color: var(--danger); }
+    .comment-delete { color: var(--danger); }
+    .reply-form { display: none; margin: 10px 0 0 38px; }
+    .reply-form.open { display: flex; }
     .reply-children {
-      margin: 12px 0 0 17px;
-      padding-left: 12px;
+      margin: 12px 0 0 17px; padding-left: 12px;
       border-left: 1px solid rgba(55,214,245,0.22);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      display: flex; flex-direction: column; gap: 12px;
     }
-
-    .empty-feed {
-      padding: 35px 15px;
-      text-align: center;
-      color: var(--muted);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 15px;
-      font-size: 12px;
-    }
-
-    .loading {
-      text-align: center;
-      padding: 30px;
-      color: var(--muted);
-      font-size: 12px;
-    }
+    .empty-feed { padding: 35px 15px; text-align: center; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 15px; font-size: 12px; }
+    .loading { text-align: center; padding: 30px; color: var(--muted); font-size: 12px; }
 
     @media (max-width: 600px) {
-      header {
-        padding: 0 17px;
-        height: 65px;
-      }
-
-      .container {
-        padding: 28px 13px 55px;
-      }
-
-      .welcome h1 {
-        font-size: 22px;
-      }
-
-      .composer,
-      .post-card {
-        padding: 15px;
-      }
-
-      .notification-panel {
-        right: -55px;
-      }
+      header { padding: 0 17px; height: 65px; }
+      .container { padding: 28px 13px 55px; }
+      .welcome h1 { font-size: 22px; }
+      .composer, .post-card { padding: 15px; }
+      .notification-panel { right: -55px; }
     }
   </style>
 </head>
@@ -673,7 +229,6 @@
 <body>
   <header>
     <div class="logo">VYBE<span>.</span></div>
-
     <div class="header-right">
       <div class="notification-wrap">
         <button class="notification-button" id="notificationButton" aria-label="Notifications" aria-expanded="false">
@@ -683,7 +238,6 @@
           </svg>
           <span class="notification-count" id="notificationCount">0</span>
         </button>
-
         <div class="notification-panel" id="notificationPanel">
           <div class="notification-heading">
             <h3>Notifications</h3>
@@ -694,7 +248,6 @@
           </div>
         </div>
       </div>
-
       <button class="logout" id="logoutButton">Log out</button>
     </div>
   </header>
@@ -707,21 +260,13 @@
 
     <section class="composer">
       <h3>What's happening?</h3>
-
       <form id="postForm">
-        <textarea
-          id="postContent"
-          maxlength="2000"
-          placeholder="Share something with your VYBE..."
-          required
-        ></textarea>
-
+        <textarea id="postContent" maxlength="2000" placeholder="Share something with your VYBE..." required></textarea>
         <div class="composer-bottom">
           <span class="character-count" id="characterCount">0 / 2000</span>
           <button type="submit" class="publish-button" id="publishButton">Publish post</button>
         </div>
       </form>
-
       <div class="message" id="message"></div>
     </section>
 
@@ -730,7 +275,6 @@
         <h2>Your Feed</h2>
         <button class="refresh-button" id="refreshButton">↻ Refresh</button>
       </div>
-
       <div id="postsContainer">
         <div class="loading">Loading your VYBE feed...</div>
       </div>
@@ -739,6 +283,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
-  <script src="js/feed.js?v=6"></script>
+  <script src="js/feed.js?v=7"></script>
 </body>
 </html>
