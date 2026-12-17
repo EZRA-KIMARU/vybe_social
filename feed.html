@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VYBE Feed</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090D18;color:#F4F7FC;font-family:Inter,Arial,sans-serif}
+header{padding:20px 7%;border-bottom:1px solid #253248;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:28px;font-weight:900}
+.logo span{color:#37D6F5}
+button{background:#37D6F5;border:0;padding:11px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
+main{max-width:700px;margin:65px auto;padding:20px}
+h1 span{color:#37D6F5}
+p{color:#AAB5C7;line-height:1.7}
+.card{background:#111827;border:1px solid #253248;border-radius:14px;padding:25px;margin-top:30px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">VYBE<span>.</span></div>
+<button id="logoutButton">Log out</button>
+</header>
+
+<main>
+<h1>Welcome to <span>VYBE.</span></h1>
+<p id="welcome">Loading your profile...</p>
+
+<div class="card">
+<h2>Your social journey starts here.</h2>
+<p>We're building your world of connections. The VYBE feed is coming soon.</p>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script>
+async function loadProfile() {
+  const { data, error } = await supabaseClient.auth.getUser();
+
+  if (error || !data.user) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  const { data: profile } = await supabaseClient
+    .from("profiles")
+    .select("display_name, username")
+    .eq("id", data.user.id)
+    .maybeSingle();
+
+  document.getElementById("welcome").textContent =
+    profile
+      ? "Welcome, " + (profile.display_name || profile.username) + "!"
+      : "Welcome to VYBE!";
+}
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  window.location.href = "login.html";
+});
+
+loadProfile();
+</script>
+</body>
+</html>
