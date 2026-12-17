@@ -39,18 +39,23 @@ header {
 
 .logo span { color: #37D6F5; }
 
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
 button {
   cursor: pointer;
   border: 0;
   border-radius: 9px;
   font-weight: 700;
   font-family: inherit;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 15px;
 }
 
 .logout {
@@ -64,9 +69,7 @@ main {
   margin: 40px auto;
 }
 
-.welcome {
-  margin-bottom: 28px;
-}
+.welcome { margin-bottom: 28px; }
 
 .welcome h1 {
   font-size: 27px;
@@ -108,9 +111,7 @@ textarea {
   outline: none;
 }
 
-textarea:focus {
-  border-color: #37D6F5;
-}
+textarea:focus { border-color: #37D6F5; }
 
 .composer-footer {
   display: flex;
@@ -129,11 +130,6 @@ textarea:focus {
   background: #37D6F5;
   color: #090D18;
   padding: 12px 22px;
-}
-
-.post-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
 }
 
 .feed-heading {
@@ -207,11 +203,39 @@ textarea:focus {
   margin: 20px 0;
 }
 
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-top: 1px solid #253248;
+  padding-top: 14px;
+}
+
+.like-button {
+  background: transparent;
+  color: #AAB5C7;
+  padding: 7px 10px;
+  font-size: 14px;
+  border: 1px solid #344258;
+}
+
+.like-button.liked {
+  color: #FF6B8A;
+  border-color: #FF6B8A;
+  background: #2A1926;
+}
+
+.like-count {
+  color: #AAB5C7;
+  font-size: 13px;
+}
+
 .delete-button {
   background: transparent;
   color: #FF8585;
-  padding: 6px;
+  padding: 7px;
   font-size: 12px;
+  margin-left: auto;
 }
 
 .status {
