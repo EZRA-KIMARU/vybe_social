@@ -223,7 +223,8 @@ textarea:focus, .comment-input:focus {
   border: 1px solid #344258;
 }
 
-.like-button.liked {
+.like-button.liked,
+.comment-like-button.liked {
   color: #FF6B8A;
   border-color: #FF6B8A;
   background: #2A1926;
@@ -250,7 +251,16 @@ textarea:focus, .comment-input:focus {
   margin-left: auto;
 }
 
-/* COMMENTS INTERFACE */
+.status {
+  color: #AAB5C7;
+  font-size: 13px;
+  text-align: center;
+  padding: 22px 8px;
+}
+
+.error { color: #FF8585; }
+
+/* COMMENTS PANEL */
 
 .comments-panel {
   border-top: 1px solid #253248;
@@ -258,7 +268,8 @@ textarea:focus, .comment-input:focus {
   padding-top: 16px;
 }
 
-.comments-panel[hidden] {
+.comments-panel[hidden],
+.reply-form[hidden] {
   display: none;
 }
 
@@ -272,8 +283,12 @@ textarea:focus, .comment-input:focus {
 .comments-list {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 15px;
   margin-bottom: 16px;
+}
+
+.comment-node {
+  min-width: 0;
 }
 
 .comment {
@@ -317,6 +332,12 @@ textarea:focus, .comment-input:focus {
   font-weight: 700;
 }
 
+.comment-username {
+  color: #8996AA;
+  font-weight: 400;
+  margin-left: 4px;
+}
+
 .comment-time {
   font-size: 10px;
   color: #8996AA;
@@ -330,11 +351,54 @@ textarea:focus, .comment-input:focus {
   margin-top: 6px;
 }
 
+.comment-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.comment-like-button,
+.reply-button,
 .comment-delete {
   background: transparent;
+  padding: 4px 6px;
+  font-size: 11px;
+}
+
+.comment-like-button {
+  color: #AAB5C7;
+  border: 1px solid #344258;
+}
+
+.comment-like-button.liked {
+  color: #FF6B8A;
+  border-color: #FF6B8A;
+  background: #2A1926;
+}
+
+.comment-like-count {
+  color: #8996AA;
+  font-size: 11px;
+}
+
+.reply-button {
+  color: #37D6F5;
+}
+
+.comment-delete {
   color: #FF8585;
-  font-size: 10px;
-  padding: 4px;
+  margin-left: auto;
+}
+
+.comment-children {
+  margin: 12px 0 0 17px;
+  padding-left: 14px;
+  border-left: 2px solid #253D55;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
 }
 
 .comment-form {
@@ -364,6 +428,20 @@ textarea:focus, .comment-input:focus {
   font-size: 12px;
 }
 
+.reply-form {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 0 42px;
+}
+
+.reply-form .comment-input {
+  padding: 9px 11px;
+}
+
+.reply-form .comment-submit {
+  padding: 9px 12px;
+}
+
 .comment-status {
   font-size: 12px;
   color: #8996AA;
@@ -374,21 +452,17 @@ textarea:focus, .comment-input:focus {
   color: #FF8585;
 }
 
-.status {
-  color: #AAB5C7;
-  font-size: 13px;
-  text-align: center;
-  padding: 22px 8px;
-}
-
-.error { color: #FF8585; }
-
 @media(max-width: 500px) {
   header { padding: 0 5%; }
   main { margin-top: 28px; }
   .welcome h1 { font-size: 23px; }
   .post { padding: 16px; }
   .comment-submit { padding: 11px; }
+  .comment-children {
+    margin-left: 9px;
+    padding-left: 9px;
+  }
+  .reply-form { margin-left: 20px; }
 }
 </style>
 </head>
@@ -442,7 +516,7 @@ textarea:focus, .comment-input:focus {
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
-<script src="js/feed.js?v=4"></script>
+<script src="js/feed.js?v=5"></script>
 
 </body>
 </html>
