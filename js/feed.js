@@ -1,8 +1,7 @@
 
 // ==========================================
-// VYBE_003 — SMOOTH SOCIAL FEED
-// Instant Publishing • Instant Likes
-// No Full Feed Reloads After Actions
+// VYBE_004 — SOCIAL FEED + COMMENTS
+// Instant Posts • Instant Likes • Comments
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -17,7 +16,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let currentUser = null;
   let loadingPosts = false;
+
   const busyLikes = new Set();
+  const busyComments = new Set();
+  const loadedComments = new Set();
+  const loadingComments = new Set();
 
   function showMessage(text, isError = false) {
     message.textContent = text;
@@ -82,8 +85,59 @@ document.addEventListener("DOMContentLoaded", () => {
     return true;
   }
 
-  // Build one post without rebuilding the whole feed.
-  function createPostElement(post, author, likes) {
+  // ------------------------------------------
+  // COMMENT DISPLAY
+  // ------------------------------------------
+
+  function createCommentElement(comment, author) {
+    const name =
+      author?.display_name ||
+      author?.username ||
+      "VYBE member";
+
+    const username = author?.username
+      ? "@" + author.username
+      : "";
+
+    const isOwner = comment.user_id === currentUser.id;
+
+    const element = document.createElement("div");
+    element.className = "comment";
+    element.dataset.commentId = comment.id;
+
+    element.innerHTML = `
+      <div class="comment-avatar">
+        ${escapeHTML(name.charAt(0).toUpperCase())}
+      </div>
+
+      <div class="comment-body">
+        <div class="comment-meta">
+          <span class="comment-author">
+            ${escapeHTML(name)}
+            ${username ? `<span style="color:#8996AA;font-weight:400">${escapeHTML(username)}</span>` : ""}
+          </span>
+
+          <span class="comment-time">
+            ${escapeHTML(formatDate(comment.created_at))}
+          </span>
+        </div>
+
+        <div class="comment-text">${escapeHTML(comment.content)}</div>
+
+        ${isOwner
+          ? `<button class="comment-delete" data-comment-delete="${escapeHTML(comment.id)}">Delete</button>`
+          : ""}
+      </div>
+    `;
+
+    return element;
+  }
+
+  // ------------------------------------------
+  // BUILD A POST
+  // ------------------------------------------
+
+  function createPostElement(post, author, likes, commentCount = 0) {
     const name =
       author?.display_name ||
       author?.username ||
@@ -107,6 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="post-top">
         <div class="author">
           <div class="avatar">${escapeHTML(initial)}</div>
+
           <div>
             <div class="author-name">${escapeHTML(name)}</div>
             <div class="username">${escapeHTML(username)}</div>
@@ -133,13 +188,50 @@ document.addEventListener("DOMContentLoaded", () => {
         <span class="like-count">
           ${likeCount} ${likeCount === 1 ? "like" : "likes"}
         </span>
+
+        <button
+          class="comment-toggle"
+          data-comments-toggle="${escapeHTML(post.id)}"
+          aria-expanded="false"
+        >
+          💬 Comment
+        </button>
+
+        <span class="comment-count" data-comment-count="${escapeHTML(post.id)}">
+          ${commentCount} ${commentCount === 1 ? "comment" : "comments"}
+        </span>
       </div>
+
+      <section class="comments-panel" data-comments-panel="${escapeHTML(post.id)}" hidden>
+        <div class="comments-heading">Conversation</div>
+
+        <div class="comments-list" data-comments-list="${escapeHTML(post.id)}">
+          <p class="comment-status">Open to view comments...</p>
+        </div>
+
+        <form class="comment-form" data-comment-form="${escapeHTML(post.id)}">
+          <input
+            class="comment-input"
+            type="text"
+            maxlength="1000"
+            placeholder="Write a comment..."
+            required
+          >
+
+          <button class="comment-submit" type="submit">
+            Send →
+          </button>
+        </form>
+      </section>
     `;
 
     return article;
   }
 
-  // Update only one post's like display.
+  // ------------------------------------------
+  // LIKE DISPLAY
+  // ------------------------------------------
+
   function updateLikeDisplay(article, liked, count) {
     const button = article.querySelector(".like-button");
     const counter = article.querySelector(".like-count");
@@ -152,10 +244,108 @@ document.addEventListener("DOMContentLoaded", () => {
       count + (count === 1 ? " like" : " likes");
   }
 
-  // Initial feed loading and manual refresh.
+  // ------------------------------------------
+  // COMMENT COUNT
+  // ------------------------------------------
+
+  function updateCommentCount(article, count) {
+    const counter = article.querySelector(".comment-count");
+
+    if (!counter) return;
+
+    counter.textContent =
+      count + (count === 1 ? " comment" : " comments");
+  }
+
+  // ------------------------------------------
+  // LOAD COMMENTS FOR ONE POST
+  // ------------------------------------------
+
+  async function loadComments(postId, force = false) {
+    const article = postsContainer.querySelector(
+      `[data-post-id="${CSS.escape(postId)}"]`
+    );
+
+    if (!article) return;
+
+    const list = article.querySelector(".comments-list");
+
+    if (loadingComments.has(postId)) return;
+
+    if (loadedComments.has(postId) && !force) return;
+
+    loadingComments.add(postId);
+    list.innerHTML = '<p class="comment-status">Loading comments...</p>';
+
+    try {
+      const { data: comments, error } = await supabaseClient
+        .from("comments")
+        .select("id, post_id, user_id, content, created_at")
+        .eq("post_id", postId)
+        .order("created_at", { ascending: true });
+
+      if (error) throw error;
+
+      const userIds = [...new Set(comments.map(comment => comment.user_id))];
+
+      let profileMap = new Map();
+
+      if (userIds.length > 0) {
+        const { data: profiles, error: profilesError } =
+          await supabaseClient
+            .from("profiles")
+            .select("id, display_name, username")
+            .in("id", userIds);
+
+        if (profilesError) throw profilesError;
+
+        profileMap = new Map(
+          profiles.map(profile => [profile.id, profile])
+        );
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      comments.forEach(comment => {
+        fragment.appendChild(
+          createCommentElement(
+            comment,
+            profileMap.get(comment.user_id)
+          )
+        );
+      });
+
+      if (comments.length === 0) {
+        list.innerHTML =
+          '<p class="comment-status">No comments yet. Start the conversation! ✨</p>';
+      } else {
+        list.replaceChildren(fragment);
+      }
+
+      updateCommentCount(article, comments.length);
+      loadedComments.add(postId);
+
+    } catch (error) {
+      list.innerHTML =
+        '<p class="comment-status error">Could not load comments: ' +
+        escapeHTML(error.message) + '</p>';
+
+      showMessage("Comments error: " + error.message, true);
+
+    } finally {
+      loadingComments.delete(postId);
+    }
+  }
+
+  // ------------------------------------------
+  // INITIAL FEED LOADING
+  // ------------------------------------------
+
   async function loadPosts() {
     if (loadingPosts) return;
+
     loadingPosts = true;
+    loadedComments.clear();
 
     postsContainer.innerHTML =
       '<p class="status">Loading posts...</p>';
@@ -177,26 +367,34 @@ document.addEventListener("DOMContentLoaded", () => {
       const postIds = posts.map(post => post.id);
       const userIds = [...new Set(posts.map(post => post.user_id))];
 
-      const [profilesResult, likesResult] = await Promise.all([
-        supabaseClient
-          .from("profiles")
-          .select("id, display_name, username")
-          .in("id", userIds),
+      const [profilesResult, likesResult, commentsResult] =
+        await Promise.all([
+          supabaseClient
+            .from("profiles")
+            .select("id, display_name, username")
+            .in("id", userIds),
 
-        supabaseClient
-          .from("likes")
-          .select("post_id, user_id")
-          .in("post_id", postIds)
-      ]);
+          supabaseClient
+            .from("likes")
+            .select("post_id, user_id")
+            .in("post_id", postIds),
+
+          supabaseClient
+            .from("comments")
+            .select("id, post_id")
+            .in("post_id", postIds)
+        ]);
 
       if (profilesResult.error) throw profilesResult.error;
       if (likesResult.error) throw likesResult.error;
+      if (commentsResult.error) throw commentsResult.error;
 
       const profileMap = new Map(
         profilesResult.data.map(profile => [profile.id, profile])
       );
 
       const likesMap = new Map();
+      const commentsMap = new Map();
 
       likesResult.data.forEach(like => {
         if (!likesMap.has(like.post_id)) {
@@ -206,6 +404,13 @@ document.addEventListener("DOMContentLoaded", () => {
         likesMap.get(like.post_id).push(like.user_id);
       });
 
+      commentsResult.data.forEach(comment => {
+        commentsMap.set(
+          comment.post_id,
+          (commentsMap.get(comment.post_id) || 0) + 1
+        );
+      });
+
       const fragment = document.createDocumentFragment();
 
       posts.forEach(post => {
@@ -213,7 +418,8 @@ document.addEventListener("DOMContentLoaded", () => {
           createPostElement(
             post,
             profileMap.get(post.user_id),
-            likesMap.get(post.id) || []
+            likesMap.get(post.id) || [],
+            commentsMap.get(post.id) || 0
           )
         );
       });
@@ -224,18 +430,25 @@ document.addEventListener("DOMContentLoaded", () => {
       postsContainer.innerHTML =
         '<p class="status error">Could not load posts: ' +
         escapeHTML(error.message) + '</p>';
+
     } finally {
       loadingPosts = false;
     }
   }
 
-  // Character counter.
+  // ------------------------------------------
+  // CHARACTER COUNTER
+  // ------------------------------------------
+
   postContent.addEventListener("input", () => {
     characterCount.textContent =
       postContent.value.length + " / 2000";
   });
 
-  // Publish and insert the new post into the feed directly.
+  // ------------------------------------------
+  // PUBLISH POST
+  // ------------------------------------------
+
   postForm.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -264,7 +477,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const profileName =
         displayNameElement.textContent || "VYBE member";
 
-      const username = usernameElement.textContent.replace(/^@/, "");
+      const username =
+        usernameElement.textContent.replace(/^@/, "");
 
       const author = {
         display_name: profileName,
@@ -274,17 +488,16 @@ document.addEventListener("DOMContentLoaded", () => {
       const newPostElement = createPostElement(
         newPost,
         author,
-        []
+        [],
+        0
       );
 
-      // Remove empty-feed message if present.
       const emptyMessage = postsContainer.querySelector(".status");
 
       if (emptyMessage) {
         postsContainer.replaceChildren();
       }
 
-      // Add the new post at the top without reloading.
       postsContainer.prepend(newPostElement);
 
       postContent.value = "";
@@ -294,14 +507,173 @@ document.addEventListener("DOMContentLoaded", () => {
 
     } catch (error) {
       showMessage("Publishing failed: " + error.message, true);
+
     } finally {
       publishButton.disabled = false;
       publishButton.textContent = "Publish post →";
     }
   });
 
-  // Like, unlike and delete using event delegation.
+  // ------------------------------------------
+  // COMMENT SUBMISSION
+  // ------------------------------------------
+
+  postsContainer.addEventListener("submit", async event => {
+    const form = event.target.closest("[data-comment-form]");
+
+    if (!form) return;
+
+    event.preventDefault();
+
+    const postId = form.dataset.commentForm;
+    const input = form.querySelector(".comment-input");
+    const button = form.querySelector(".comment-submit");
+
+    const content = input.value.trim();
+
+    if (!content) return;
+    if (busyComments.has(postId)) return;
+
+    const article = form.closest(".post");
+    const list = article.querySelector(".comments-list");
+
+    busyComments.add(postId);
+    button.disabled = true;
+    button.textContent = "Sending...";
+
+    try {
+      const { data: newComment, error } = await supabaseClient
+        .from("comments")
+        .insert({
+          post_id: postId,
+          user_id: currentUser.id,
+          content
+        })
+        .select("id, post_id, user_id, content, created_at")
+        .single();
+
+      if (error) throw error;
+
+      const author = {
+        display_name: displayNameElement.textContent,
+        username: usernameElement.textContent.replace(/^@/, "")
+      };
+
+      const emptyMessage = list.querySelector(".comment-status");
+
+      if (emptyMessage) {
+        list.replaceChildren();
+      }
+
+      list.appendChild(
+        createCommentElement(newComment, author)
+      );
+
+      const currentCount =
+        article.querySelectorAll(".comment").length;
+
+      updateCommentCount(article, currentCount);
+
+      loadedComments.add(postId);
+
+      input.value = "";
+
+      showMessage("Your comment has been published! 💬");
+
+    } catch (error) {
+      showMessage("Comment failed: " + error.message, true);
+
+    } finally {
+      busyComments.delete(postId);
+      button.disabled = false;
+      button.textContent = "Send →";
+    }
+  });
+
+  // ------------------------------------------
+  // FEED BUTTON ACTIONS
+  // ------------------------------------------
+
   postsContainer.addEventListener("click", async event => {
+
+    // OPEN / CLOSE COMMENTS
+    const commentsButton = event.target.closest(
+      "[data-comments-toggle]"
+    );
+
+    if (commentsButton) {
+      const postId = commentsButton.dataset.commentsToggle;
+
+      const article = commentsButton.closest(".post");
+      const panel = article.querySelector(".comments-panel");
+
+      const isOpening = panel.hidden;
+
+      panel.hidden = !isOpening;
+
+      commentsButton.setAttribute(
+        "aria-expanded",
+        String(isOpening)
+      );
+
+      if (isOpening) {
+        await loadComments(postId);
+      }
+
+      return;
+    }
+
+    // DELETE OWN COMMENT
+    const commentDeleteButton = event.target.closest(
+      "[data-comment-delete]"
+    );
+
+    if (commentDeleteButton) {
+      const commentId = commentDeleteButton.dataset.commentDelete;
+
+      if (!confirm("Delete this comment?")) return;
+
+      commentDeleteButton.disabled = true;
+      commentDeleteButton.textContent = "Deleting...";
+
+      try {
+        const { error } = await supabaseClient
+          .from("comments")
+          .delete()
+          .eq("id", commentId)
+          .eq("user_id", currentUser.id);
+
+        if (error) throw error;
+
+        const commentElement =
+          commentDeleteButton.closest(".comment");
+
+        const article = commentDeleteButton.closest(".post");
+        const postId = article.dataset.postId;
+
+        commentElement.remove();
+
+        const remaining =
+          article.querySelectorAll(".comment").length;
+
+        updateCommentCount(article, remaining);
+
+        if (remaining === 0) {
+          article.querySelector(".comments-list").innerHTML =
+            '<p class="comment-status">No comments yet. Start the conversation! ✨</p>';
+        }
+
+        showMessage("Comment deleted successfully.");
+
+      } catch (error) {
+        showMessage("Comment deletion failed: " + error.message, true);
+
+        commentDeleteButton.disabled = false;
+        commentDeleteButton.textContent = "Delete";
+      }
+
+      return;
+    }
 
     // LIKE / UNLIKE
     const likeButton = event.target.closest("[data-like-id]");
@@ -315,7 +687,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const counter = article.querySelector(".like-count");
 
       const wasLiked = likeButton.classList.contains("liked");
-      const previousCount = parseInt(counter.textContent, 10) || 0;
+
+      const previousCount =
+        parseInt(counter.textContent, 10) || 0;
+
       const newCount = Math.max(
         0,
         previousCount + (wasLiked ? -1 : 1)
@@ -324,7 +699,6 @@ document.addEventListener("DOMContentLoaded", () => {
       busyLikes.add(postId);
       likeButton.disabled = true;
 
-      // Instantly update the interface.
       updateLikeDisplay(article, !wasLiked, newCount);
 
       try {
@@ -349,8 +723,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
       } catch (error) {
-        // Restore previous display if the database rejects the action.
         updateLikeDisplay(article, wasLiked, previousCount);
+
         showMessage("Like action failed: " + error.message, true);
 
       } finally {
@@ -386,8 +760,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const article = deleteButton.closest(".post");
 
-      // Remove only this post.
       article.remove();
+
+      loadedComments.delete(postId);
 
       if (!postsContainer.querySelector(".post")) {
         postsContainer.innerHTML =
@@ -398,16 +773,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     } catch (error) {
       showMessage("Delete failed: " + error.message, true);
+
       deleteButton.disabled = false;
       deleteButton.textContent = "Delete";
     }
   });
 
-  // Manual refresh for posts from other users.
+  // ------------------------------------------
+  // MANUAL REFRESH
+  // ------------------------------------------
+
   document.getElementById("refreshButton")
     .addEventListener("click", loadPosts);
 
-  // Logout.
+  // ------------------------------------------
+  // LOGOUT
+  // ------------------------------------------
+
   document.getElementById("logoutButton")
     .addEventListener("click", async () => {
       const { error } = await supabaseClient.auth.signOut();
@@ -420,7 +802,10 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = "login.html";
     });
 
-  // Start VYBE.
+  // ------------------------------------------
+  // START VYBE
+  // ------------------------------------------
+
   async function startFeed() {
     const authenticated = await loadUser();
 
