@@ -1,7 +1,7 @@
 
 // ==========================================
-// VYBE_004 — SOCIAL FEED + COMMENTS
-// Instant Posts • Instant Likes • Comments
+// VYBE_005 — INTERACTIVE CONVERSATIONS
+// Posts • Likes • Nested Replies • Comment Likes
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -18,9 +18,10 @@ document.addEventListener("DOMContentLoaded", () => {
   let loadingPosts = false;
 
   const busyLikes = new Set();
-  const busyComments = new Set();
-  const loadedComments = new Set();
+  const busyCommentLikes = new Set();
+  const busyCommentSubmissions = new Set();
   const loadingComments = new Set();
+  const loadedComments = new Set();
 
   function showMessage(text, isError = false) {
     message.textContent = text;
@@ -46,6 +47,14 @@ document.addEventListener("DOMContentLoaded", () => {
       dateStyle: "medium",
       timeStyle: "short"
     });
+  }
+
+  function getDisplayName(profile) {
+    return profile?.display_name || profile?.username || "VYBE member";
+  }
+
+  function getUsername(profile) {
+    return profile?.username ? "@" + profile.username : "";
   }
 
   async function loadUser() {
@@ -86,162 +95,136 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ------------------------------------------
-  // COMMENT DISPLAY
+  // CREATE COMMENT NODE
   // ------------------------------------------
 
-  function createCommentElement(comment, author) {
-    const name =
-      author?.display_name ||
-      author?.username ||
-      "VYBE member";
-
-    const username = author?.username
-      ? "@" + author.username
-      : "";
-
+  function createCommentElement(comment, profile, likes) {
+    const name = getDisplayName(profile);
+    const username = getUsername(profile);
     const isOwner = comment.user_id === currentUser.id;
+    const hasLiked = likes.includes(currentUser.id);
 
-    const element = document.createElement("div");
-    element.className = "comment";
-    element.dataset.commentId = comment.id;
+    const node = document.createElement("div");
+    node.className = "comment-node";
+    node.dataset.commentId = comment.id;
 
-    element.innerHTML = `
-      <div class="comment-avatar">
-        ${escapeHTML(name.charAt(0).toUpperCase())}
-      </div>
-
-      <div class="comment-body">
-        <div class="comment-meta">
-          <span class="comment-author">
-            ${escapeHTML(name)}
-            ${username ? `<span style="color:#8996AA;font-weight:400">${escapeHTML(username)}</span>` : ""}
-          </span>
-
-          <span class="comment-time">
-            ${escapeHTML(formatDate(comment.created_at))}
-          </span>
+    node.innerHTML = `
+      <div class="comment">
+        <div class="comment-avatar">
+          ${escapeHTML(name.charAt(0).toUpperCase())}
         </div>
 
-        <div class="comment-text">${escapeHTML(comment.content)}</div>
+        <div class="comment-body">
+          <div class="comment-meta">
+            <span class="comment-author">
+              ${escapeHTML(name)}
+              ${username
+                ? `<span class="comment-username">${escapeHTML(username)}</span>`
+                : ""}
+            </span>
 
-        ${isOwner
-          ? `<button class="comment-delete" data-comment-delete="${escapeHTML(comment.id)}">Delete</button>`
-          : ""}
-      </div>
-    `;
+            <span class="comment-time">
+              ${escapeHTML(formatDate(comment.created_at))}
+            </span>
+          </div>
 
-    return element;
-  }
+          <div class="comment-text">${escapeHTML(comment.content)}</div>
 
-  // ------------------------------------------
-  // BUILD A POST
-  // ------------------------------------------
+          <div class="comment-tools">
+            <button
+              class="comment-like-button ${hasLiked ? "liked" : ""}"
+              data-comment-like="${escapeHTML(comment.id)}"
+              aria-pressed="${hasLiked}"
+            >
+              ${hasLiked ? "♥ Liked" : "♡ Like"}
+            </button>
 
-  function createPostElement(post, author, likes, commentCount = 0) {
-    const name =
-      author?.display_name ||
-      author?.username ||
-      "VYBE member";
+            <span class="comment-like-count" data-comment-like-count="${escapeHTML(comment.id)}">
+              ${likes.length} ${likes.length === 1 ? "like" : "likes"}
+            </span>
 
-    const username = author?.username
-      ? "@" + author.username
-      : "";
+            <button
+              class="reply-button"
+              data-reply-toggle="${escapeHTML(comment.id)}"
+            >
+              ↩ Reply
+            </button>
 
-    const initial = name.charAt(0).toUpperCase();
-
-    const likeCount = likes.length;
-    const hasLiked = likes.includes(currentUser.id);
-    const isOwner = post.user_id === currentUser.id;
-
-    const article = document.createElement("article");
-    article.className = "post";
-    article.dataset.postId = post.id;
-
-    article.innerHTML = `
-      <div class="post-top">
-        <div class="author">
-          <div class="avatar">${escapeHTML(initial)}</div>
-
-          <div>
-            <div class="author-name">${escapeHTML(name)}</div>
-            <div class="username">${escapeHTML(username)}</div>
-            <div class="post-time">${escapeHTML(formatDate(post.created_at))}</div>
+            ${isOwner
+              ? `<button class="comment-delete" data-comment-delete="${escapeHTML(comment.id)}">Delete</button>`
+              : ""}
           </div>
         </div>
-
-        ${isOwner
-          ? `<button class="delete-button" data-delete-id="${escapeHTML(post.id)}">Delete</button>`
-          : ""}
       </div>
 
-      <div class="post-content">${escapeHTML(post.content)}</div>
-
-      <div class="post-actions">
-        <button
-          class="like-button ${hasLiked ? "liked" : ""}"
-          data-like-id="${escapeHTML(post.id)}"
-          aria-pressed="${hasLiked}"
+      <form class="reply-form" data-reply-form="${escapeHTML(comment.id)}" hidden>
+        <input
+          class="comment-input"
+          type="text"
+          maxlength="1000"
+          placeholder="Write a reply..."
+          required
         >
-          ${hasLiked ? "♥ Liked" : "♡ Like"}
-        </button>
+        <button class="comment-submit" type="submit">Reply →</button>
+      </form>
 
-        <span class="like-count">
-          ${likeCount} ${likeCount === 1 ? "like" : "likes"}
-        </span>
-
-        <button
-          class="comment-toggle"
-          data-comments-toggle="${escapeHTML(post.id)}"
-          aria-expanded="false"
-        >
-          💬 Comment
-        </button>
-
-        <span class="comment-count" data-comment-count="${escapeHTML(post.id)}">
-          ${commentCount} ${commentCount === 1 ? "comment" : "comments"}
-        </span>
-      </div>
-
-      <section class="comments-panel" data-comments-panel="${escapeHTML(post.id)}" hidden>
-        <div class="comments-heading">Conversation</div>
-
-        <div class="comments-list" data-comments-list="${escapeHTML(post.id)}">
-          <p class="comment-status">Open to view comments...</p>
-        </div>
-
-        <form class="comment-form" data-comment-form="${escapeHTML(post.id)}">
-          <input
-            class="comment-input"
-            type="text"
-            maxlength="1000"
-            placeholder="Write a comment..."
-            required
-          >
-
-          <button class="comment-submit" type="submit">
-            Send →
-          </button>
-        </form>
-      </section>
+      <div class="comment-children" data-comment-children="${escapeHTML(comment.id)}"></div>
     `;
 
-    return article;
+    return node;
   }
 
   // ------------------------------------------
-  // LIKE DISPLAY
+  // BUILD NESTED COMMENT TREE
   // ------------------------------------------
 
-  function updateLikeDisplay(article, liked, count) {
-    const button = article.querySelector(".like-button");
-    const counter = article.querySelector(".like-count");
+  function buildCommentTree(comments) {
+    const map = new Map();
 
-    button.classList.toggle("liked", liked);
-    button.setAttribute("aria-pressed", String(liked));
-    button.textContent = liked ? "♥ Liked" : "♡ Like";
+    comments.forEach(comment => {
+      map.set(comment.id, {
+        ...comment,
+        children: []
+      });
+    });
 
-    counter.textContent =
-      count + (count === 1 ? " like" : " likes");
+    const roots = [];
+
+    map.forEach(comment => {
+      if (comment.parent_comment_id && map.has(comment.parent_comment_id)) {
+        map.get(comment.parent_comment_id).children.push(comment);
+      } else {
+        roots.push(comment);
+      }
+    });
+
+    return roots;
+  }
+
+  function renderCommentTree(comments, profileMap, likesMap) {
+    const fragment = document.createDocumentFragment();
+
+    function appendComment(comment, parent) {
+      const node = createCommentElement(
+        comment,
+        profileMap.get(comment.user_id),
+        likesMap.get(comment.id) || []
+      );
+
+      parent.appendChild(node);
+
+      const childrenContainer = node.querySelector(
+        `[data-comment-children="${CSS.escape(comment.id)}"]`
+      );
+
+      comment.children.forEach(child => {
+        appendComment(child, childrenContainer);
+      });
+    }
+
+    comments.forEach(comment => appendComment(comment, fragment));
+
+    return fragment;
   }
 
   // ------------------------------------------
@@ -271,24 +254,28 @@ document.addEventListener("DOMContentLoaded", () => {
     const list = article.querySelector(".comments-list");
 
     if (loadingComments.has(postId)) return;
-
     if (loadedComments.has(postId) && !force) return;
 
     loadingComments.add(postId);
-    list.innerHTML = '<p class="comment-status">Loading comments...</p>';
+    list.innerHTML = '<p class="comment-status">Loading conversation...</p>';
 
     try {
       const { data: comments, error } = await supabaseClient
         .from("comments")
-        .select("id, post_id, user_id, content, created_at")
+        .select("id, post_id, user_id, parent_comment_id, content, created_at")
         .eq("post_id", postId)
         .order("created_at", { ascending: true });
 
       if (error) throw error;
 
-      const userIds = [...new Set(comments.map(comment => comment.user_id))];
+      const commentIds = comments.map(comment => comment.id);
+
+      const userIds = [
+        ...new Set(comments.map(comment => comment.user_id))
+      ];
 
       let profileMap = new Map();
+      let likesMap = new Map();
 
       if (userIds.length > 0) {
         const { data: profiles, error: profilesError } =
@@ -304,22 +291,33 @@ document.addEventListener("DOMContentLoaded", () => {
         );
       }
 
-      const fragment = document.createDocumentFragment();
+      if (commentIds.length > 0) {
+        const { data: likes, error: likesError } =
+          await supabaseClient
+            .from("comment_likes")
+            .select("comment_id, user_id")
+            .in("comment_id", commentIds);
 
-      comments.forEach(comment => {
-        fragment.appendChild(
-          createCommentElement(
-            comment,
-            profileMap.get(comment.user_id)
-          )
-        );
-      });
+        if (likesError) throw likesError;
+
+        likes.forEach(like => {
+          if (!likesMap.has(like.comment_id)) {
+            likesMap.set(like.comment_id, []);
+          }
+
+          likesMap.get(like.comment_id).push(like.user_id);
+        });
+      }
 
       if (comments.length === 0) {
         list.innerHTML =
           '<p class="comment-status">No comments yet. Start the conversation! ✨</p>';
       } else {
-        list.replaceChildren(fragment);
+        const tree = buildCommentTree(comments);
+
+        list.replaceChildren(
+          renderCommentTree(tree, profileMap, likesMap)
+        );
       }
 
       updateCommentCount(article, comments.length);
@@ -327,7 +325,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     } catch (error) {
       list.innerHTML =
-        '<p class="comment-status error">Could not load comments: ' +
+        '<p class="comment-status error">Could not load conversation: ' +
         escapeHTML(error.message) + '</p>';
 
       showMessage("Comments error: " + error.message, true);
@@ -338,7 +336,89 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ------------------------------------------
-  // INITIAL FEED LOADING
+  // BUILD POST
+  // ------------------------------------------
+
+  function createPostElement(post, author, likes, commentCount = 0) {
+    const name = getDisplayName(author);
+    const username = getUsername(author);
+    const hasLiked = likes.includes(currentUser.id);
+    const isOwner = post.user_id === currentUser.id;
+
+    const article = document.createElement("article");
+    article.className = "post";
+    article.dataset.postId = post.id;
+
+    article.innerHTML = `
+      <div class="post-top">
+        <div class="author">
+          <div class="avatar">${escapeHTML(name.charAt(0).toUpperCase())}</div>
+
+          <div>
+            <div class="author-name">${escapeHTML(name)}</div>
+            <div class="username">${escapeHTML(username)}</div>
+            <div class="post-time">${escapeHTML(formatDate(post.created_at))}</div>
+          </div>
+        </div>
+
+        ${isOwner
+          ? `<button class="delete-button" data-delete-id="${escapeHTML(post.id)}">Delete</button>`
+          : ""}
+      </div>
+
+      <div class="post-content">${escapeHTML(post.content)}</div>
+
+      <div class="post-actions">
+        <button
+          class="like-button ${hasLiked ? "liked" : ""}"
+          data-like-id="${escapeHTML(post.id)}"
+          aria-pressed="${hasLiked}"
+        >
+          ${hasLiked ? "♥ Liked" : "♡ Like"}
+        </button>
+
+        <span class="like-count">
+          ${likes.length} ${likes.length === 1 ? "like" : "likes"}
+        </span>
+
+        <button
+          class="comment-toggle"
+          data-comments-toggle="${escapeHTML(post.id)}"
+          aria-expanded="false"
+        >
+          💬 Comments
+        </button>
+
+        <span class="comment-count">
+          ${commentCount} ${commentCount === 1 ? "comment" : "comments"}
+        </span>
+      </div>
+
+      <section class="comments-panel" hidden>
+        <div class="comments-heading">Conversation</div>
+
+        <div class="comments-list">
+          <p class="comment-status">Open to view comments...</p>
+        </div>
+
+        <form class="comment-form" data-comment-form="${escapeHTML(post.id)}">
+          <input
+            class="comment-input"
+            type="text"
+            maxlength="1000"
+            placeholder="Write a comment..."
+            required
+          >
+          <button class="comment-submit" type="submit">Send →</button>
+        </form>
+      </section>
+    `;
+
+    return article;
+  }
+
+  // ------------------------------------------
+  // LOAD FEED
   // ------------------------------------------
 
   async function loadPosts() {
@@ -437,7 +517,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ------------------------------------------
-  // CHARACTER COUNTER
+  // POST CHARACTER COUNTER
   // ------------------------------------------
 
   postContent.addEventListener("input", () => {
@@ -474,15 +554,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (error) throw error;
 
-      const profileName =
-        displayNameElement.textContent || "VYBE member";
-
-      const username =
-        usernameElement.textContent.replace(/^@/, "");
-
       const author = {
-        display_name: profileName,
-        username
+        display_name: displayNameElement.textContent,
+        username: usernameElement.textContent.replace(/^@/, "")
       };
 
       const newPostElement = createPostElement(
@@ -494,9 +568,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const emptyMessage = postsContainer.querySelector(".status");
 
-      if (emptyMessage) {
-        postsContainer.replaceChildren();
-      }
+      if (emptyMessage) postsContainer.replaceChildren();
 
       postsContainer.prepend(newPostElement);
 
@@ -515,128 +587,244 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ------------------------------------------
-  // COMMENT SUBMISSION
+  // COMMENT AND REPLY SUBMISSION
   // ------------------------------------------
 
   postsContainer.addEventListener("submit", async event => {
-    const form = event.target.closest("[data-comment-form]");
+    const topLevelForm = event.target.closest("[data-comment-form]");
+    const replyForm = event.target.closest("[data-reply-form]");
 
-    if (!form) return;
+    if (!topLevelForm && !replyForm) return;
 
     event.preventDefault();
 
-    const postId = form.dataset.commentForm;
+    const form = topLevelForm || replyForm;
     const input = form.querySelector(".comment-input");
     const button = form.querySelector(".comment-submit");
 
     const content = input.value.trim();
 
     if (!content) return;
-    if (busyComments.has(postId)) return;
+
+    const parentCommentId = replyForm
+      ? replyForm.dataset.replyForm
+      : null;
+
+    const busyKey = parentCommentId || form.dataset.commentForm;
+
+    if (busyCommentSubmissions.has(busyKey)) return;
 
     const article = form.closest(".post");
-    const list = article.querySelector(".comments-list");
+    const postId = article.dataset.postId;
 
-    busyComments.add(postId);
+    busyCommentSubmissions.add(busyKey);
     button.disabled = true;
     button.textContent = "Sending...";
 
     try {
+      const commentData = {
+        post_id: postId,
+        user_id: currentUser.id,
+        content
+      };
+
+      if (parentCommentId) {
+        commentData.parent_comment_id = parentCommentId;
+      }
+
       const { data: newComment, error } = await supabaseClient
         .from("comments")
-        .insert({
-          post_id: postId,
-          user_id: currentUser.id,
-          content
-        })
-        .select("id, post_id, user_id, content, created_at")
+        .insert(commentData)
+        .select("id, post_id, user_id, parent_comment_id, content, created_at")
         .single();
 
       if (error) throw error;
 
-      const author = {
-        display_name: displayNameElement.textContent,
-        username: usernameElement.textContent.replace(/^@/, "")
-      };
-
-      const emptyMessage = list.querySelector(".comment-status");
-
-      if (emptyMessage) {
-        list.replaceChildren();
-      }
-
-      list.appendChild(
-        createCommentElement(newComment, author)
-      );
-
-      const currentCount =
-        article.querySelectorAll(".comment").length;
-
-      updateCommentCount(article, currentCount);
-
-      loadedComments.add(postId);
-
       input.value = "";
 
-      showMessage("Your comment has been published! 💬");
+      // Ensure the comments panel is visible.
+      const panel = article.querySelector(".comments-panel");
+      const toggle = article.querySelector("[data-comments-toggle]");
+
+      panel.hidden = false;
+      toggle.setAttribute("aria-expanded", "true");
+
+      // Update only this post's comments.
+      loadedComments.delete(postId);
+      await loadComments(postId, true);
+
+      showMessage(
+        parentCommentId
+          ? "Your reply has been published! 💬"
+          : "Your comment has been published! 💬"
+      );
 
     } catch (error) {
       showMessage("Comment failed: " + error.message, true);
 
     } finally {
-      busyComments.delete(postId);
+      busyCommentSubmissions.delete(busyKey);
       button.disabled = false;
-      button.textContent = "Send →";
+      button.textContent = parentCommentId ? "Reply →" : "Send →";
     }
   });
 
   // ------------------------------------------
-  // FEED BUTTON ACTIONS
+  // FEED INTERACTIONS
   // ------------------------------------------
 
   postsContainer.addEventListener("click", async event => {
 
-    // OPEN / CLOSE COMMENTS
+    // OPEN OR CLOSE COMMENT PANEL
     const commentsButton = event.target.closest(
       "[data-comments-toggle]"
     );
 
     if (commentsButton) {
-      const postId = commentsButton.dataset.commentsToggle;
-
       const article = commentsButton.closest(".post");
       const panel = article.querySelector(".comments-panel");
+      const postId = article.dataset.postId;
 
       const isOpening = panel.hidden;
 
       panel.hidden = !isOpening;
-
       commentsButton.setAttribute(
         "aria-expanded",
         String(isOpening)
       );
 
-      if (isOpening) {
-        await loadComments(postId);
+      if (isOpening) await loadComments(postId);
+
+      return;
+    }
+
+    // OPEN OR CLOSE REPLY FORM
+    const replyButton = event.target.closest("[data-reply-toggle]");
+
+    if (replyButton) {
+      const commentId = replyButton.dataset.replyToggle;
+
+      const node = replyButton.closest(".comment-node");
+      const form = node.querySelector(
+        `[data-reply-form="${CSS.escape(commentId)}"]`
+      );
+
+      form.hidden = !form.hidden;
+
+      if (!form.hidden) {
+        form.querySelector(".comment-input").focus();
       }
 
       return;
     }
 
-    // DELETE OWN COMMENT
+    // LIKE OR UNLIKE COMMENT
+    const commentLikeButton = event.target.closest(
+      "[data-comment-like]"
+    );
+
+    if (commentLikeButton) {
+      const commentId = commentLikeButton.dataset.commentLike;
+
+      if (busyCommentLikes.has(commentId)) return;
+
+      const node = commentLikeButton.closest(".comment-node");
+      const countElement = node.querySelector(
+        `[data-comment-like-count="${CSS.escape(commentId)}"]`
+      );
+
+      const wasLiked =
+        commentLikeButton.classList.contains("liked");
+
+      const previousCount =
+        parseInt(countElement.textContent, 10) || 0;
+
+      const newCount = Math.max(
+        0,
+        previousCount + (wasLiked ? -1 : 1)
+      );
+
+      busyCommentLikes.add(commentId);
+      commentLikeButton.disabled = true;
+
+      // Update the button immediately.
+      commentLikeButton.classList.toggle("liked", !wasLiked);
+      commentLikeButton.setAttribute(
+        "aria-pressed",
+        String(!wasLiked)
+      );
+
+      commentLikeButton.textContent =
+        wasLiked ? "♡ Like" : "♥ Liked";
+
+      countElement.textContent =
+        newCount + (newCount === 1 ? " like" : " likes");
+
+      try {
+        if (wasLiked) {
+          const { error } = await supabaseClient
+            .from("comment_likes")
+            .delete()
+            .eq("comment_id", commentId)
+            .eq("user_id", currentUser.id);
+
+          if (error) throw error;
+
+        } else {
+          const { error } = await supabaseClient
+            .from("comment_likes")
+            .insert({
+              comment_id: commentId,
+              user_id: currentUser.id
+            });
+
+          if (error) throw error;
+        }
+
+      } catch (error) {
+        commentLikeButton.classList.toggle("liked", wasLiked);
+        commentLikeButton.setAttribute(
+          "aria-pressed",
+          String(wasLiked)
+        );
+
+        commentLikeButton.textContent =
+          wasLiked ? "♥ Liked" : "♡ Like";
+
+        countElement.textContent =
+          previousCount +
+          (previousCount === 1 ? " like" : " likes");
+
+        showMessage("Comment like failed: " + error.message, true);
+
+      } finally {
+        busyCommentLikes.delete(commentId);
+        commentLikeButton.disabled = false;
+      }
+
+      return;
+    }
+
+    // DELETE OWN COMMENT OR REPLY
     const commentDeleteButton = event.target.closest(
       "[data-comment-delete]"
     );
 
     if (commentDeleteButton) {
-      const commentId = commentDeleteButton.dataset.commentDelete;
+      const commentId =
+        commentDeleteButton.dataset.commentDelete;
 
-      if (!confirm("Delete this comment?")) return;
+      if (!confirm(
+        "Delete this comment and all replies beneath it?"
+      )) return;
 
       commentDeleteButton.disabled = true;
       commentDeleteButton.textContent = "Deleting...";
 
       try {
+        const article = commentDeleteButton.closest(".post");
+        const postId = article.dataset.postId;
+
         const { error } = await supabaseClient
           .from("comments")
           .delete()
@@ -645,29 +833,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (error) throw error;
 
-        const commentElement =
-          commentDeleteButton.closest(".comment");
+        // Reload only this post's conversation so all
+        // cascaded replies and likes are reflected.
+        loadedComments.delete(postId);
+        await loadComments(postId, true);
 
-        const article = commentDeleteButton.closest(".post");
-        const postId = article.dataset.postId;
-
-        commentElement.remove();
-
-        const remaining =
-          article.querySelectorAll(".comment").length;
-
-        updateCommentCount(article, remaining);
-
-        if (remaining === 0) {
-          article.querySelector(".comments-list").innerHTML =
-            '<p class="comment-status">No comments yet. Start the conversation! ✨</p>';
-        }
-
-        showMessage("Comment deleted successfully.");
+        showMessage("Comment and its replies deleted.");
 
       } catch (error) {
         showMessage("Comment deletion failed: " + error.message, true);
-
         commentDeleteButton.disabled = false;
         commentDeleteButton.textContent = "Delete";
       }
@@ -675,7 +849,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // LIKE / UNLIKE
+    // LIKE OR UNLIKE POST
     const likeButton = event.target.closest("[data-like-id]");
 
     if (likeButton) {
@@ -699,7 +873,17 @@ document.addEventListener("DOMContentLoaded", () => {
       busyLikes.add(postId);
       likeButton.disabled = true;
 
-      updateLikeDisplay(article, !wasLiked, newCount);
+      likeButton.classList.toggle("liked", !wasLiked);
+      likeButton.setAttribute(
+        "aria-pressed",
+        String(!wasLiked)
+      );
+
+      likeButton.textContent =
+        wasLiked ? "♡ Like" : "♥ Liked";
+
+      counter.textContent =
+        newCount + (newCount === 1 ? " like" : " likes");
 
       try {
         if (wasLiked) {
@@ -723,7 +907,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
       } catch (error) {
-        updateLikeDisplay(article, wasLiked, previousCount);
+        likeButton.classList.toggle("liked", wasLiked);
+        likeButton.setAttribute(
+          "aria-pressed",
+          String(wasLiked)
+        );
+
+        likeButton.textContent =
+          wasLiked ? "♥ Liked" : "♡ Like";
+
+        counter.textContent =
+          previousCount +
+          (previousCount === 1 ? " like" : " likes");
 
         showMessage("Like action failed: " + error.message, true);
 
@@ -758,9 +953,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (error) throw error;
 
-      const article = deleteButton.closest(".post");
-
-      article.remove();
+      deleteButton.closest(".post").remove();
 
       loadedComments.delete(postId);
 
@@ -780,7 +973,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ------------------------------------------
-  // MANUAL REFRESH
+  // MANUAL FEED REFRESH
   // ------------------------------------------
 
   document.getElementById("refreshButton")
